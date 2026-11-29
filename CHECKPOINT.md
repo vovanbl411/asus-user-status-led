@@ -94,8 +94,8 @@ The v0 userspace implementation exists:
 - `user-status-led` — CLI and daemon, Python 3 standard library only;
 - `systemd/user-status-led.service` — systemd user unit;
 - `udev/70-asus-user-status-led.rules` — narrow LED permission rule;
-- `niri/user-status-led.kdl` — Niri binding, installed on the target
-  system.
+- `examples/niri/user-status-led.kdl` — byte-for-byte relocation of the
+  Niri binding installed on the target system.
 
 Static validation passed before live acceptance: `py_compile`, `--help`,
 missing-state and invalid-state behaviour, atomic persistence with no
@@ -144,6 +144,22 @@ Reboot/login lifecycle ...... OPEN
 Historical note: the first AUTO live test exposed a self-induced
 `pw-dump` monitor/snapshot feedback loop (roughly 67% daemon CPU).
 Relevant-event filtering fixed it; hardware re-acceptance passed.
+
+## Compositor examples
+
+| Example | Offline configuration validation | Live key binding |
+| --- | --- | --- |
+| [Niri](examples/niri/user-status-led.kdl) | `niri validate` passed with Niri 26.04. The relocated snippet matches the verified binding byte for byte. | PASS on the ASUS ExpertBook B5402CBA. |
+| [Hyprland](examples/hyprland/user-status-led.lua) | `luac -p` and Hyprland 0.57.2 `--verify-config` passed. | Unverified. |
+| [Umbriel](examples/umbriel/user-status-led.toml) | Umbriel 0.1.0 `config validate --json` passed both for the snippet and after insertion into a copy of the packaged configuration. | Unverified. |
+
+Upstream references cover binding placement, repeat, and command execution
+for each compositor. [Niri key bindings](https://github.com/niri-wm/niri/blob/v26.04/docs/wiki/Configuration%3A-Key-Bindings.md),
+[Hyprland Lua example](https://github.com/hyprwm/Hyprland/blob/v0.57.2/example/hyprland.lua),
+[Hyprland binding parser](https://github.com/hyprwm/Hyprland/blob/v0.57.2/src/config/lua/bindings/LuaBindingsToplevel.cpp),
+[Hyprland command executor](https://github.com/hyprwm/Hyprland/blob/v0.57.2/src/config/supplementary/executor/Executor.cpp),
+[Umbriel keybinds](https://github.com/noctalia-dev/umbriel/blob/59ce4b67fd9e7dfbf9aa0a4cba2d9724e5484821/docs/user/keybinds.md),
+[Umbriel actions](https://github.com/noctalia-dev/umbriel/blob/59ce4b67fd9e7dfbf9aa0a4cba2d9724e5484821/docs/user/actions.md).
 
 ## v1 desktop notifications
 

@@ -45,17 +45,19 @@ evidence.
 
 ## Accepted architecture
 
-The initial implementation uses:
+The implementation uses:
 
 - Python 3 standard library only;
 - one unprivileged user daemon;
 - a small CLI exposed by the same executable;
 - a systemd user service;
 - mode changes propagated to the daemon by restarting that service;
-- one narrow udev rule for LED write permissions;
-- a Niri binding example for `XF86Display`.
+- one narrow udev rule for LED write permissions.
 
-v1 uses `busctl --user` as an outbound client of the standard Freedesktop
+The CLI and daemon are compositor-independent. Optional compositor
+configuration examples live in `examples/`.
+
+Use `busctl --user` as an outbound client of the standard Freedesktop
 Notifications D-Bus interface.
 
 Do not introduce:
@@ -149,7 +151,7 @@ Accepted CLI surface:
 - `user-status-led set off`
 - `user-status-led cycle`
 
-The initial implementation must preserve this CLI surface.
+Preserve this CLI surface.
 
 ## CLI-to-daemon control path
 
@@ -174,20 +176,18 @@ changes to the daemon.
 
 Do not introduce a signal/reload mechanism unless live acceptance
 demonstrates a concrete problem (for example, objectionable visible
-flicker). A brief LED-off transition during restart is accepted for v0.
+flicker). A brief LED-off transition during restart is accepted.
 
 ## Fn+1 integration
 
 Verified input path:
 
 ```text
-Fn+1 -> firmware event 0x61 -> KEY_SWITCHVIDEOMODE -> XF86Display -> Niri
+Fn+1 -> firmware event 0x61 -> KEY_SWITCHVIDEOMODE -> XF86Display
 ```
 
-- Niri sees clean press/release events.
-- No kernel input remapping is required.
-
-Niri integration binds `XF86Display` to `user-status-led cycle`.
+Compositors can bind `XF86Display` to `~/.local/bin/user-status-led cycle`
+without kernel input remapping. Examples disable repeat where needed.
 
 ## Privilege boundary
 
@@ -241,6 +241,10 @@ intentionally left behind.
 
 ## Documentation and languages
 
+- Write public documentation for users and maintainers. Explain how to use
+  the current project and why it works that way.
+- Keep verified evidence and open acceptance gates in `CHECKPOINT.md`.
+  Git history retains implementation history.
 - `AGENTS.md` and `CHECKPOINT.md` are English-only canonical internal
   project files; do not create Russian mirrors for them.
 - Public-facing documentation is bilingual: English documents use the
@@ -252,5 +256,4 @@ intentionally left behind.
   architecture; it must not introduce independent facts or decisions.
 - Mirrored public documents carry reciprocal language links near the top:
   `README.md` ↔ `README.ru.md`, `ARCHITECTURE.md` ↔ `ARCHITECTURE.ru.md`.
-- Detailed architecture lives in `ARCHITECTURE.md` (+ mirror); current
-  verified state lives in `CHECKPOINT.md`.
+- Document the current design in `ARCHITECTURE.md` and its Russian mirror.

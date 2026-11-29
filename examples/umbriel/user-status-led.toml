@@ -1,0 +1,5 @@
+# Add the entry to [keybinds] in your existing Umbriel config.toml.
+# If you use the built-in bindings, start with the packaged [keybinds] table
+# so defining your own table preserves those shortcuts.
+[keybinds]
+"XF86Display" = { action = "spawn ~/.local/bin/user-status-led cycle", repeat = false }

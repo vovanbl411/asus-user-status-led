@@ -12,9 +12,10 @@ user service, udev rule, and Niri binding. Live acceptance on the ASUS
 ExpertBook B5402CBA has passed for the manual modes, `auto` (idle,
 microphone capture, false-positive rejection, real call and mute
 semantics), and Fn+1 integration, including the relevant-event filtering
-fix. Remaining acceptance scope: restart-flicker visual judgment and the
-reboot/login lifecycle. See `CHECKPOINT.md` for current verified state
-and `AGENTS.md` for the stable project contract.
+fix. v1 adds desktop notifications, verified offline. Integrated
+notification acceptance, visual acceptance of restart flicker, and the
+reboot/login lifecycle remain open. See `CHECKPOINT.md` for current
+verified state and `AGENTS.md` for the stable project contract.
 
 ## 1. Purpose and scope
 
@@ -140,19 +141,20 @@ Accepted behaviour:
   1. determine the new mode;
   2. atomically persist it;
   3. run `systemctl --user restart user-status-led.service`;
-  4. exit non-zero if the restart fails.
+  4. after a successful restart, attempt one notification for the selected
+     mode.
+- A persistence or restart failure returns a non-zero exit status.
 - The persisted mode is not rolled back when the restart fails: the
   requested state remains authoritative and is applied on the next
   successful service start.
-- `user-status-led status` only reads and reports the persisted mode; it
-  never restarts the service.
+- `user-status-led status` only reads and reports the persisted mode.
 - On startup the daemon reads the persisted mode, evaluates and applies the
   required LED state immediately, and only then enters normal PipeWire
   event monitoring.
 
-Restart is intentionally chosen over DBus, custom socket IPC, polling,
-or a signal/reload mechanism: it is the simplest deterministic option
-for v0 and reuses the existing systemd user service lifecycle.
+Restart applies mode changes through the existing systemd user service
+lifecycle. The CLI control path excludes a D-Bus control API, custom
+socket IPC, polling, and signal/reload.
 
 A possible brief LED-off transition during restart is an acceptance item
 to verify on hardware, not a problem assumed in advance. A signal/reload
@@ -327,7 +329,7 @@ Process model (implemented in v0):
 - the same executable exposes CLI and daemon behaviour;
 - one systemd user service;
 - no custom socket API;
-- no DBus API;
+- no custom D-Bus service or API;
 - no root service;
 - no internal supervisor — systemd owns the service lifecycle.
 
@@ -336,6 +338,32 @@ desired physical LED state differs from the last applied state.
 
 Clean shutdown: the daemon best-effort sets the LED OFF during clean
 shutdown so stale state is not intentionally left behind.
+
+### Desktop notifications
+
+v1 calls `org.freedesktop.Notifications.Notify` on the user bus through
+`busctl --user`. Notifications are enabled by default. Each call requests
+a 3000 ms display timeout, uses a standard icon, and supplies empty
+actions and hints.
+
+A manual notification describes the selected mode and is attempted once
+after a successful restart, including when Fn+1 invokes `cycle` and when
+brightness stays the same. The `Type=simple` service provides no readiness
+acknowledgement for the physical LED state.
+
+In AUTO, the daemon compares the applied brightness before and after
+processing a relevant PipeWire event. A successful runtime write from
+`0` to `1` reports that a microphone capture session started. A write
+from `1` to `0` reports that it ended. Startup and restart evaluations,
+shutdown, failed writes, and unchanged brightness are silent. Application
+mute that leaves capture active and Noctalia Spectrum sink-monitor
+activity cause no AUTO notification.
+
+Delivery is best effort. `busctl` has a 2 s D-Bus call timeout, and the
+subprocess has a 3 s timeout. A missing `busctl`, unavailable user bus or
+notification daemon, non-zero exit, or timeout leaves LED operation and
+an otherwise successful CLI result intact. Each notification gets one
+attempt.
 
 ## 11. Niri integration
 
@@ -399,7 +427,7 @@ PipeWire:
 - Kernel key remapping.
 - Application-specific integrations.
 - Generic conference detection unrelated to microphone topology.
-- DBus or custom IPC.
+- Custom D-Bus service, API, or other custom IPC.
 - Root daemon.
 - Custom PipeWire graph synchronizer.
 - Unnecessary frameworks.
@@ -432,9 +460,13 @@ Live acceptance on the ASUS ExpertBook B5402CBA has passed for:
 Remaining acceptance scope:
 
 ```text
+integrated v1 desktop notifications
 restart-flicker visual acceptance
 reboot/login lifecycle
 ```
+
+The checkpoint records
+the probe and remaining hardware checks. [CHECKPOINT.md](CHECKPOINT.md)
 
 Restart through `set`/`cycle` is functionally working; an explicit visual
 judgment of restart flicker has not yet been made. The reboot/login

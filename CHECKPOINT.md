@@ -145,8 +145,55 @@ Historical note: the first AUTO live test exposed a self-induced
 `pw-dump` monitor/snapshot feedback loop (roughly 67% daemon CPU).
 Relevant-event filtering fixed it; hardware re-acceptance passed.
 
+## v1 desktop notifications
+
+### Standalone transport probe — PASS
+
+The owner ran this command in the target Umbriel + Noctalia session:
+
+```bash
+busctl --user --timeout=2s call \
+    org.freedesktop.Notifications \
+    /org/freedesktop/Notifications \
+    org.freedesktop.Notifications \
+    Notify 'susssasa{sv}i' \
+    "ASUS User-status LED" \
+    0 \
+    "microphone-sensitivity-high" \
+    "Busy mode" \
+    "User-status LED forced on." \
+    0 \
+    0 \
+    3000
+```
+
+D-Bus returned notification ID `u 4376`. Noctalia displayed the expected
+icon, title, body, and application name.
+
+### Implementation and offline validation — PASS
+
+The CLI attempts a mode notification after atomic persistence and a
+successful restart. The daemon attempts an AUTO notification after a
+successful runtime LED transition during PipeWire monitoring. Both use
+the same bounded, best-effort `busctl --user` call.
+
+Python syntax compilation and CLI help comparison passed. All 12
+isolated fixture checks passed. They covered state defaults and errors,
+atomic replacement and restart failure, exact notification arguments
+and ordering, silent startup and shutdown, successful and failed LED
+writes, and isolation of notification transport failures. PipeWire
+predicate, monitor parsing, relevant-event filtering, and Noctalia
+Spectrum rejection also passed. The fixtures used temporary files and
+mocked subprocesses. A separate test with a local stand-in for `busctl`
+confirmed that the subprocess timed out after 3 s.
+
 ## Open items — next step
 
+- Integrated v1 notification acceptance: verify manual notifications from
+  `set`, `cycle`, and Fn+1, including return to AUTO during active capture.
+  Verify subsequent runtime AUTO transitions and silence on startup,
+  shutdown, unchanged brightness, application-level mute, and Noctalia
+  Spectrum sink-monitor activity.
 - Restart flicker: `set`/`cycle` restarts work functionally, but no
   explicit visual judgment has been made yet.
 - Reboot/login lifecycle: persisted mode after reboot, user service start

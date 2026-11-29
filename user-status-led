@@ -21,11 +21,31 @@ CYCLE_NEXT = {"auto": "busy", "busy": "off", "off": "auto"}
 SERVICE = "user-status-led.service"
 LED_BRIGHTNESS = "/sys/class/leds/:status/brightness"
 RELEVANT_TYPES = ("PipeWire:Interface:Node", "PipeWire:Interface:Link")
+MODE_NOTIFICATIONS = {
+    "auto": ("microphone-sensitivity-high", "Automatic mode",
+             "LED follows microphone activity."),
+    "busy": ("microphone-sensitivity-high", "Busy mode", "LED forced on."),
+    "off": ("microphone-sensitivity-muted", "Off mode", "LED disabled."),
+}
 
 
 def fail(message):
     print(f"{PROG}: {message}", file=sys.stderr)
     sys.exit(1)
+
+
+def notify(icon, title, body):
+    try:
+        subprocess.run(
+            ["busctl", "--user", "--timeout=2s", "call",
+             "org.freedesktop.Notifications", "/org/freedesktop/Notifications",
+             "org.freedesktop.Notifications", "Notify", "susssasa{sv}i",
+             "ASUS User-status LED", "0", icon, title, body, "0", "0", "3000"],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            check=True, timeout=3,
+        )
+    except (OSError, subprocess.SubprocessError):
+        pass
 
 
 # ----------------------------------------------------------------- state
@@ -315,7 +335,15 @@ def cmd_daemon(_args):
                     break
                 if not monitor_event_is_relevant(event, known_ids):
                     continue
+                previous = led.applied
                 known_ids = apply_auto(led)
+                if previous != led.applied:
+                    if led.applied == 1:
+                        notify("microphone-sensitivity-high", "LED turned on",
+                               "Microphone capture session started.")
+                    else:
+                        notify("microphone-sensitivity-muted", "LED turned off",
+                               "Microphone capture session ended.")
             if not stopping.is_set():
                 status = monitor.poll()
                 if status is None:
@@ -353,14 +381,18 @@ def cmd_status(_args):
     print(read_mode())
 
 
-def cmd_set(args):
-    write_mode(args.mode)
+def select_mode(mode):
+    write_mode(mode)
     restart_service()
+    notify(*MODE_NOTIFICATIONS[mode])
+
+
+def cmd_set(args):
+    select_mode(args.mode)
 
 
 def cmd_cycle(_args):
-    write_mode(CYCLE_NEXT[read_mode()])
-    restart_service()
+    select_mode(CYCLE_NEXT[read_mode()])
 
 
 def main():

@@ -6,12 +6,6 @@ Control the ASUS User-status LED on supported ASUS laptops from userspace.
 In `auto` mode the LED reflects an active microphone capture session;
 `busy` and `off` force the LED on or off manually.
 
-Current stage: v0 is implemented and has passed live functional acceptance
-for manual modes, AUTO microphone detection, false-positive rejection, and
-Fn+1 integration on the ASUS ExpertBook B5402CBA. Reboot/login lifecycle
-and restart-flicker acceptance remain open, so it is not yet considered
-production-ready.
-
 ## Verified on hardware
 
 - ASUS ExpertBook B5402CBA (ASUS WMI device `0x00040019`).
@@ -94,12 +88,24 @@ user-status-led cycle                 advance auto -> busy -> off -> auto
 user service, which applies the new mode immediately. `status` only reads
 the persisted mode and does not touch the LED or the service.
 
+After a successful restart, `set` and `cycle` (including Fn+1) attempt one
+desktop notification. It describes the selected mode, even when brightness
+stays the same. The service restart does not confirm physical LED state.
+In `auto`, the daemon attempts a notification only after a successful LED
+change during PipeWire monitoring. Startup and shutdown produce no AUTO
+notification. `status` does not send notifications.
+
 ## Prerequisites
 
 - A kernel exposing the ASUS User-status LED as `/sys/class/leds/:status`
   (upstream-style `asus-wmi` support; the kernel patch is developed
   separately and is not part of this repository).
 - PipeWire, for `auto` mode.
+- Desktop notifications use `busctl --user` and a notification daemon that
+  supports the Freedesktop Notifications D-Bus interface. Delivery is
+  best effort with a short timeout. If `busctl` cannot reach the user bus
+  or notification daemon, or is missing, the notification failure does
+  not affect LED operation or an otherwise successful mode change.
 
 ## Documentation
 

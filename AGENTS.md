@@ -55,9 +55,12 @@ The initial implementation uses:
 - one narrow udev rule for LED write permissions;
 - a Niri binding example for `XF86Display`.
 
+v1 uses `busctl --user` as an outbound client of the standard Freedesktop
+Notifications D-Bus interface.
+
 Do not introduce:
 
-- a DBus API;
+- a custom D-Bus service or API;
 - a custom Unix socket API;
 - a root daemon;
 - periodic polling;
@@ -156,7 +159,9 @@ The persisted mode file is the single source of truth for the daemon.
   1. determine the new mode;
   2. atomically persist it;
   3. run `systemctl --user restart user-status-led.service`;
-  4. exit non-zero if the restart fails.
+  4. after a successful restart, attempt one notification for the selected
+     mode.
+- Exit non-zero if mode persistence or the restart fails.
 - Do not roll the persisted mode back if the restart fails; the requested
   mode is applied on the next successful service start.
 - `user-status-led status` only reads the persisted mode and never restarts
@@ -164,9 +169,8 @@ The persisted mode file is the single source of truth for the daemon.
 - On startup the daemon reads the persisted mode, evaluates and applies the
   LED state immediately, and only then enters PipeWire monitoring.
 
-The initial implementation intentionally propagates mode changes through a
-systemd service restart instead of DBus, custom socket IPC, polling, or a
-signal/reload mechanism.
+The systemd service restart is the only mechanism for applying CLI mode
+changes to the daemon.
 
 Do not introduce a signal/reload mechanism unless live acceptance
 demonstrates a concrete problem (for example, objectionable visible
@@ -218,6 +222,22 @@ Avoid redundant writes when the desired physical LED state has not changed.
 
 Turn the LED OFF (best effort) during clean shutdown so stale state is not
 intentionally left behind.
+
+## Desktop notifications
+
+- Manual notifications describe the selected policy, even when brightness
+  stays the same. The `Type=simple` unit provides no LED readiness
+  acknowledgement. A persistence or restart failure suppresses the mode
+  notification. `status` stays silent.
+- In AUTO, notify only after a successful runtime brightness transition
+  during PipeWire monitoring. Use the daemon's existing applied LED state
+  to detect transitions. Initial state application (including after a
+  restart), the shutdown reset, and unchanged brightness do not produce
+  AUTO notifications.
+- Notifications are enabled by default. Bound each attempt with both D-Bus
+  and subprocess timeouts. Delivery failures, including missing `busctl`
+  or an unavailable notification daemon, leave LED operation and successful
+  CLI exit status intact. Make one attempt per eligible notification.
 
 ## Documentation and languages
 

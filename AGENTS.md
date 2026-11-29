@@ -47,7 +47,7 @@ evidence.
 
 The implementation uses:
 
-- Python 3 standard library only;
+- Go with the standard library only, with source under `src/`;
 - one unprivileged user daemon;
 - a small CLI exposed by the same executable;
 - a systemd user service;
@@ -66,7 +66,7 @@ Do not introduce:
 - a custom Unix socket API;
 - a root daemon;
 - periodic polling;
-- direct Python PipeWire bindings;
+- direct PipeWire bindings;
 - application-specific logic.
 
 ## Modes
@@ -150,6 +150,7 @@ Accepted CLI surface:
 - `user-status-led set busy`
 - `user-status-led set off`
 - `user-status-led cycle`
+- `user-status-led daemon` (systemd service entry point)
 
 Preserve this CLI surface.
 

@@ -4,12 +4,27 @@
 
 ## Components
 
-One executable built with the Python 3 standard library provides the CLI
-and daemon. The CLI reads and changes the selected mode. The unprivileged
-daemon applies LED policy, and systemd manages it as a user service.
+One Go executable provides the CLI and daemon. The CLI reads and changes
+the selected mode. The unprivileged daemon applies LED policy, and systemd
+manages it as a user service.
 PipeWire supplies the capture topology. A narrow udev rule grants the
 daemon access to the LED. The kernel and firmware provide the hardware
 interface and key event outside this project.
+
+## Build and installation
+
+Build from the repository root with Go 1.21 or later.
+
+```bash
+go build -o user-status-led ./src
+```
+
+The build uses only the Go standard library and needs no C compiler.
+At runtime, systemd manages the user service, udev sets LED permissions,
+and `auto` uses PipeWire and `pw-dump`. Desktop notifications use
+`busctl`, the user D-Bus session, and a Freedesktop-compatible notification
+daemon. The [installation instructions](README.md#installation) cover
+the executable, service, and udev rule.
 
 ## Modes and persistence
 

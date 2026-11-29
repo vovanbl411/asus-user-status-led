@@ -9,18 +9,26 @@ the LED follows microphone capture sessions. Use `busy` to keep it on or
 Verified hardware: ASUS ExpertBook B5402CBA, ASUS WMI device `0x00040019`.
 The kernel must expose `/sys/class/leds/:status` with binary brightness.
 
-## Prerequisites
+## Build
+
+Build from the repository root with Go 1.21 or later. The build uses only
+the Go standard library and needs no C compiler.
+
+```bash
+go build -o user-status-led ./src
+```
+
+## Runtime requirements
 
 - Linux with systemd, udev, and kernel support for the ASUS User-status LED.
   Kernel support is provided separately.
-- Python 3. The CLI and user daemon use only the standard library.
 - PipeWire and `pw-dump` for `auto`.
 - For desktop notifications, `busctl`, a user D-Bus session, and a
   Freedesktop-compatible notification daemon.
 
 ## Installation
 
-Run these steps from the account that will control the LED.
+After building, run these steps from the account that will control the LED.
 
 1. Create the dedicated group if needed, then add your account to it.
 
@@ -47,6 +55,9 @@ Run these steps from the account that will control the LED.
    systemctl --user daemon-reload
    systemctl --user enable --now user-status-led.service
    ```
+
+If the service was running before installation, restart it with
+`systemctl --user restart user-status-led.service` to use the new executable.
 
 ## CLI usage
 
